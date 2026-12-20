@@ -1,0 +1,21 @@
+{
+  "name": "executive-insight",
+  "version": "1.0.0",
+  "description": "Upload Excel → analisis otomatis → dashboard decision support untuk level direksi",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "chart.js": "^4.6.3",
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

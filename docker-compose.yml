@@ -1,0 +1,54 @@
+services:
+  executive-insight:
+    build: .
+    image: executive-insight:latest
+    container_name: executive-insight
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/data
+    volumes:
+      - insight-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # Akses lewat internet (HTTPS) via Cloudflare Tunnel, tanpa membuka port router.
+  # Wajib: APP_PASSWORD terisi di .env (tanpa itu akses dari internet ditolak).
+  #
+  # a) Alamat cepat, acak (berganti setiap restart):
+  #      docker compose --profile internet up -d
+  #      docker compose logs tunnel   → cari https://xxxx.trycloudflare.com
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: executive-insight-tunnel
+    profiles: ["internet"]
+    depends_on: [executive-insight]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://executive-insight:8080"]
+    restart: unless-stopped
+    read_only: true
+    security_opt: [no-new-privileges:true]
+
+  # b) Alamat tetap di domain sendiri: buat tunnel di Cloudflare Zero Trust,
+  #    arahkan public hostname ke http://executive-insight:8080, isi TUNNEL_TOKEN di .env:
+  #      docker compose --profile internet-domain up -d
+  tunnel-domain:
+    image: cloudflare/cloudflared:latest
+    container_name: executive-insight-tunnel-domain
+    profiles: ["internet-domain"]
+    depends_on: [executive-insight]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    read_only: true
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  insight-data:
